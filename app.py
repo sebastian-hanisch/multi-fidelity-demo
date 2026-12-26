@@ -42,6 +42,19 @@ Weiter unten: vier Experimente (**🔬**), **🚧 Wo die Annahmen enden** und de
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/erst-kurz-dann-lang-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Eine Simulation lässt sich oft kurz und ungenau oder lang und genau rechnen. Der kurze Lauf ist billiger, sein Ergebnis streut aber stärker. Die Demo fragt, wie man ein festes Rechenbudget einsetzt, um an einem Containerterminal die beste Einstellung zu finden.
+
+Sie vergleicht blindes Probieren, ein Verfahren mit einer Karte der Vermutungen und einen **Vorfilter**, der kurz siebt und lang prüft. Kurze Läufe helfen hier vor allem, wenn sie viel billiger sind als lange und kaum in eine Richtung danebenliegen. Ein Haken bleibt: Die beste Beobachtung aus vielen kurzen Läufen sieht oft schöner aus, als die Einstellung ist. Ein einzelner Lauf zeigt nur, was bei diesem Zufalls-Seed geschah; die Experimente darunter mitteln über viele feste Läufe.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/erst-kurz-dann-lang-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
+
 with st.expander("Was sich mit der Genauigkeit ändert", expanded=True):
     st.markdown(
         """
@@ -185,6 +198,30 @@ st.markdown(
 st.markdown("---")
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/erst-kurz-dann-lang-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind ein festes Rechenbudget $B$ und Simulationsläufe in zwei Genauigkeiten (kurz und lang). Gesucht ist die Einstellung $x$ mit den kleinsten wahren Kosten $f(x)$.
+
+| Symbol | Bedeutung |
+|---|---|
+| $x$ | Einstellung (Plätze am Stapel und Tempo des Stapels) |
+| $s$ | Genauigkeit eines Laufs: 0 kurz, 1 lang |
+| $y$, $f(x)$ | beobachtete Kosten eines Laufs und wahre Kosten |
+| $b_s(x)$ | Verzerrung: um wie viel die Genauigkeit $s$ im Mittel danebenliegt |
+| $\varepsilon_s$, $\sigma_s^2$ | Zufallsschwankung eines Laufs und ihre Varianz |
+| $c_0 = r$, $c_1 = 1$ | Kosten eines kurzen und eines langen Laufs |
+| $k$ | Zahl der kurzen Läufe, die gemittelt werden |
+| $\mu(x, 1)$, $s(x, 1)$ | vorhergesagter Mittelwert und Standardabweichung des Ersatzmodells für die lange Genauigkeit (dieses $s$ mit Argumenten ist nicht der Genauigkeitsindex) |
+| $f^*$, $z$ | Vergleichswert (kleinstes Modellmittel) und Abstand davon in Standardabweichungen |
+| $\mathrm{EI}(x)$ | erwartete Verbesserung an $x$ |
+| $\Phi$, $\varphi$ | Verteilungsfunktion und Dichte der Standardnormalverteilung |
+| $\lambda$, $n_0$, $n_1$ | Anteil des Budgets für kurze Läufe, Zahl der kurzen und der langen Läufe |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/erst-kurz-dann-lang-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Beobachtungsmodell.** Ein Lauf der Genauigkeit $s \in \{0, 1\}$ (kurz, lang) an der Einstellung $x$ liefert
