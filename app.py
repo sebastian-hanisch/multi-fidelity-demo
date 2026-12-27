@@ -62,7 +62,7 @@ with st.expander("Was sich mit der Genauigkeit ändert", expanded=True):
    **knapp** besser, solange sie höchstens etwa 0,22 eines langen kosten.
 2. **Ein kurzer Lauf kann verzerrt sein.** Das ist der eigentliche Haken: Läuft das System kurz nicht ein, zeigt der kurze Lauf nicht dasselbe wie der lange. Hier ist die Verzerrung an
    den guten Einstellungen klein (Beträge unter 7 EUR/h), am Rand des stabilen Bereichs groß.
-3. **Das Budget wird in Einheiten eines langen Laufs gezählt.** Ein kurzer Lauf kostet r dieser Einheit (Regler); r = 0,2 entspricht den echten Rechenzeiten.
+3. **Das Budget wird in Einheiten eines langen Laufs gezählt.** Ein kurzer Lauf kostet r dieser Einheit (Regler); r = 0,2 entspricht dem Verhältnis der simulierten Lkw (3 000 zu 15 000); Rechenzeiten sind nicht gemessen.
 4. **Maßstab ist die Wahrheit,** nicht der beste beobachtete Wert: Die beste Beobachtung unter vielen verrauschten Läufen ist zu schön.
         """
     )
@@ -83,7 +83,7 @@ with st.sidebar:
     st.markdown("**Der Live-Lauf**")
     b = st.slider("Budget (Einheiten eines langen Laufs)", *bounds("b_slider"), key="b_slider", step=1, help="Gesamtes Rechenbudget; ein langer Lauf kostet 1.")
     r = st.select_slider("Kosten eines kurzen Laufs", C.COST_RATIOS, key="r_select",
-                         help="In Einheiten eines langen Laufs. 0,2 entspricht den echten Rechenzeiten (3 000 gegen 15 000 Lkw); die Tabellen der Simulationen bleiben dieselben.")
+                         help="In Einheiten eines langen Laufs. 0,2 entspricht dem Verhältnis der simulierten Lkw (3 000 zu 15 000); die Tabellen der Simulationen bleiben dieselben.")
     seed = st.number_input("Zufalls-Seed des Laufs", *bounds("seed_input"), key="seed_input", step=1)
     st.button("🎲 Neuen Lauf generieren", width="stretch", on_click=randomize_seed)
 
@@ -136,7 +136,7 @@ for m in C.METHODS:
     rows.append(f"| {C.METHOD_LABELS[m]} | {de(T[m]['n_low'], 0)} | {de(T[m]['n_high'], 0)} | {de(T[m]['median'])} | {de(T[m]['q90'])} | {de(100 * T[m]['good'], 0)} % | {verdict} |")
 st.markdown(
     f"**Budget {sb}, kurzer Lauf kostet {de(sr, 1)}, 40 feste Läufe.** Regret in EUR/h gegenüber dem Optimum von {de(opt_cost, 0)}; „gut“ heißt höchstens 5 % darüber. "
-    "Gepaarter Vergleich mit „nur lange Läufe, Zufall“ (besser : schlechter, Vorzeichentest p < 0,05):\n\n"
+    "Gepaarter Vergleich mit „nur lange Läufe, Zufall“ (gleiche Laufnummer, eigene Zufallsströme je Verfahren; besser : schlechter, Vorzeichentest p < 0,05, ohne Korrektur für die vielen Vergleiche):\n\n"
     "| Verfahren | kurze Läufe | lange Läufe | Regret, Median | Regret, 90-%-Quantil | gute Empfehlungen | gegen Zufall mit langen Läufen |\n|---|---|---|---|---|---|---|\n" + "\n".join(rows)
 )
 st.plotly_chart(build_regret_chart([(m, T[m]["median"], T[m]["q90"]) for m in C.METHODS], "Verfahren"), width="stretch", key=f"regret_{sb}_{sr}")
@@ -150,8 +150,8 @@ c_lo = ev.paired_stats(sb, 0.2, "bo_low", "random_high")
 c_hi = ev.paired_stats(sb, 0.8, "bo_low", "random_high")
 st.info(
     f"Mit Budget {sb}: BO nur mit kurzen Läufen ist bei r = 0,2 in {c_lo['better']} von {c_lo['n']} Läufen besser als Zufall mit langen Läufen ({ev.verdict_of(c_lo)}, p = {de(c_lo['p'], 3)}), "
-    f"bei r = 0,8 in {c_hi['better']} ({ev.verdict_of(c_hi)}). **Die Vorteile der kurzen Läufe verschwinden ab r ≈ 0,5.** Das passt zur Streuungsrechnung oben, nicht zu der Annahme, mehr Genauigkeiten "
-    "seien immer besser."
+    f"bei r = 0,8 in {c_hi['better']} ({ev.verdict_of(c_hi)}). **Ein Vorteil ist bei Budget 20 ab r = 0,3 und bei Budget 40 ab r = 0,5 nicht mehr nachweisbar.** Die Streuungsrechnung oben "
+    "setzt die Grenze bei etwa 0,22; sie gibt die Größenordnung an, nicht den gemessenen Wechsel."
 )
 
 st.subheader("🔬 Experiment 3: Wie schön ist die beste Beobachtung?")
@@ -159,9 +159,11 @@ orows = []
 for m in C.METHODS:
     orows.append(f"| {C.METHOD_LABELS[m]} | {de(T[m]['optimism'], 0)} |")
 st.markdown(
-    f"Bester beobachteter Wert minus wahre Kosten derselben Einstellung (Median, EUR/h; negativ = zu schön), Budget {sb}, r = {de(sr, 1)}:\n\n| Verfahren | Optimismus |\n|---|---|\n" + "\n".join(orows)
+    f"Bester beobachteter Wert minus wahre Kosten der Empfehlung (Median, EUR/h; negativ = zu schön), Budget {sb}, r = {de(sr, 1)}. Bei den Zufallsverfahren und beim Vorfilter ist die Empfehlung "
+    "die Einstellung dieser Beobachtung; die beiden BO-Verfahren wählen nach dem Modell, das kann eine andere sein. Vorfilter und BO mit beiden Genauigkeiten zählen nur die langen Läufe:"
+    "\n\n| Verfahren | Optimismus |\n|---|---|\n" + "\n".join(orows)
 )
-st.info("Je mehr verrauschte Läufe, desto schöner die beste Beobachtung: kurze Läufe erzeugen viele Beobachtungen, deren beste die Wahrheit unterschreitet. Wer die Empfehlung aus der besten "
+st.info("Beim Zufall mit kurzen Läufen gilt: je mehr Läufe, desto schöner die beste Beobachtung, denn unter vielen verrauschten Werten unterschreitet der beste die Wahrheit. Wer die Empfehlung aus der besten "
         "Beobachtung abliest und nicht aus dem Modell oder einer langen Nachprüfung, überschätzt den Gewinn.")
 
 st.subheader("🔬 Experiment 4: Beide Genauigkeiten im Modell oder nur sieben?")
@@ -175,7 +177,8 @@ st.markdown(
     f"- BO mit beiden Genauigkeiten gegen BO nur mit langen Läufen: {d_['better']} : {d_['worse']}, {ev.verdict_of(d_)} (p = {de(d_['p'], 3)})"
 )
 st.info("Das zweistufige Modell ist bei billigen kurzen Läufen deutlich besser als BO nur mit langen Läufen, ist aber **nie nachweisbar besser** als die einfachere BO nur mit kurzen Läufen "
-        "(bei Budget 40 und r = 0,1 sogar schlechter). Die Genauigkeit als Modell-Eingabe lohnt erst, wenn der kurze Lauf **verzerrt** ist, hier nicht an den guten Einstellungen.")
+        "(bei Budget 40 und r = 0,1 sowie bei Budget 20 und r = 0,5 und 0,8 sogar schlechter). An den guten Einstellungen ist der kurze Lauf hier nahezu unverzerrt; ob das Modell der Genauigkeit "
+        "bei einem verzerrten kurzen Lauf mehr bringt, ist nicht gemessen.")
 
 st.markdown("---")
 
@@ -187,7 +190,7 @@ st.markdown(
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
 | **Der kurze Lauf ist an den guten Einstellungen nahezu unverzerrt** | Das ist hier der Fall (Beträge unter 7 EUR/h) und der Grund, warum kurze Läufe so gut abschneiden. Bei einem Einschwingvorgang, der erst nach langer Zeit endet, ist der kurze Lauf verzerrt und die Rechnung kippt. | Messung der Verzerrung vorab |
-| **Zwei Genauigkeiten, Kostenverhältnis 0,2 gemessen, andere angenommen** | Nur die Rechenzeit 3 000 gegen 15 000 Lkw ist echt; die Kosten von 0,1 bis 0,8 sind eine Annahme über den Aufwand, die Tabellen bleiben dieselben. | Eigene Messung der Rechenzeiten |
+| **Zwei Genauigkeiten, Kostenverhältnis angenommen** | 0,2 ist das Verhältnis der simulierten Lkw (3 000 zu 15 000), nicht gemessene Rechenzeit; die anderen Werte von 0,1 bis 0,8 sind Annahmen über den Aufwand, die Tabellen bleiben dieselben. | Eigene Messung der Rechenzeiten |
 | **Kleine Scheibe (204 Einstellungen)** | Auf einem Raster dieser Größe deckt schon ein Fünftel das Ganze ab; in höheren Dimensionen ist Abdeckung teurer und die Modelle gewinnen. | Größere Räume |
 | **40 Läufe je Zelle** | Die Zellen trennen nur klare Unterschiede; viele Unterschiede liegen bei wenigen EUR/h. | Mehr Läufe |
 | **Feste Aufteilung des Budgets** | Die Hälfte für kurze Läufe ist gesetzt, nicht optimiert; ein adaptives Verfahren (Hyperband, Knowledge Gradient) kann die Aufteilung anpassen. | Adaptive Verfahren |
@@ -234,10 +237,11 @@ mit der wahren Kostenfunktion $f$ (aus $2 \times 100\,000$ Lkw), der Verzerrung 
 
 $$\frac{\sigma_0^2}{1/r} = r\,\sigma_0^2 \;<\; \sigma_1^2 \quad\Longleftrightarrow\quad r < \frac{\sigma_1^2}{\sigma_0^2}$$
 
-**Ersatzmodell.** Gauß-Prozess über $(x, s)$ mit Matérn-5/2-Kern, je Eingabe (zwei für $x$, eine für $s$) ein Längenmaß; die Zielgröße geht als Logarithmus ein. Die Empfehlung ist
+**Ersatzmodell.** Gauß-Prozess über $(x, s)$ mit Matérn-5/2-Kern, je Eingabe (zwei für $x$, eine für $s$) ein Längenmaß; die Zielgröße geht als Logarithmus ein. Anders als im Beobachtungsmodell lernt er
+nur **eine** Rauschvarianz für beide Genauigkeiten. Die Empfehlung ist
 $\arg\min_x \mu(x, s{=}1)$.
 
-**Erwartete Verbesserung** der langen Genauigkeit (Minimierung, $z = (f^\* - \mu)/s$):
+**Erwartete Verbesserung** der langen Genauigkeit (Minimierung, $z = (f^\* - \mu(x, 1))/s(x, 1)$):
 
 $$\mathrm{EI}(x) = (f^\* - \mu(x, 1))\,\Phi(z) + s(x, 1)\,\varphi(z)$$
 

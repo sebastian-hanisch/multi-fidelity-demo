@@ -84,3 +84,30 @@ def test_short_run_is_strongly_biased_near_the_stability_edge():
     assert int(mid.sum()) == 7
     assert (S.reps(0).mean(-1) - truth)[mid].mean() == pytest.approx(-76, abs=3)
     assert (S.reps(1).mean(-1) - truth)[mid].mean() == pytest.approx(11, abs=3)
+
+
+def test_the_advantage_is_provable_up_to_a_fifth_at_budget_20_and_up_to_three_tenths_at_budget_40():
+    for b, r, erwartet, urteil in ((20, 0.3, (24, 13), "kein Unterschied nachweisbar"), (40, 0.3, (24, 9), "besser")):
+        s = ev.paired_stats(b, r, "bo_low", "random_high")
+        assert (s["better"], s["worse"]) == erwartet and ev.verdict_of(s) == urteil, (b, r)
+
+
+def test_the_prefilter_beats_random_long_runs_only_at_the_cheapest_ratio_and_never_beats_cheap_bo():
+    for b in C.BUDGETS:
+        for r in C.COST_RATIOS:
+            assert (ev.verdict_of(ev.paired_stats(b, r, "sh", "random_high")) == "besser") == (r == 0.1), (b, r)
+            assert ev.verdict_of(ev.paired_stats(b, r, "sh", "bo_low")) != "besser", (b, r)
+    for b, r, erwartet in ((20, 0.1, (28, 9)), (40, 0.1, (25, 11))):
+        s = ev.paired_stats(b, r, "sh", "random_high")
+        assert (s["better"], s["worse"]) == erwartet
+    for b, r, erwartet in ((20, 0.1, (10, 24)), (40, 0.1, (5, 23)), (40, 0.2, (10, 24))):
+        s = ev.paired_stats(b, r, "sh", "bo_low")
+        assert (s["better"], s["worse"]) == erwartet and ev.verdict_of(s) == "schlechter"
+
+
+def test_two_fidelity_model_is_worse_than_cheap_only_bo_in_three_cells():
+    schlechter = {(b, r) for b in C.BUDGETS for r in C.COST_RATIOS if ev.verdict_of(ev.paired_stats(b, r, "mf_bo", "bo_low")) == "schlechter"}
+    assert schlechter == {(40, 0.1), (20, 0.5), (20, 0.8)}
+    for b, r, erwartet in ((20, 0.5, (7, 30)), (20, 0.8, (10, 28))):
+        s = ev.paired_stats(b, r, "mf_bo", "bo_low")
+        assert (s["better"], s["worse"]) == erwartet
